@@ -1,0 +1,56 @@
+﻿@model dynamic
+@{
+    ViewData["Title"] = "Welcome";
+}
+<h1>Welcome, @Model?.Name</h1>
+
+<p>You're signed in with Microsoft Entra.</p>
+
+<h3>Your claims</h3>
+<table>
+    <thead><tr><th>Type</th><th>Value</th></tr></thead>
+    <tbody>
+        @foreach (var c in Model.Claims)
+        {
+            <tr><td>@c.Type</td><td>@c.Value</td></tr>
+        }
+    </tbody>
+</table>
+
+<p><a href="/Home/SignOutApp">Sign out</a></p>
+
+<form id="jwtForm" method="post" asp-controller="Home" asp-action="GenerateToken">
+    @Html.AntiForgeryToken()
+    <button type="submit">Generate JWT Token</button>
+</form>
+
+<p></p>
+<label for="jwtBox">JWT:</label>
+<textarea id="jwtBox" rows="6" style="width:100%;"></textarea>
+
+<script>
+    document.getElementById('jwtForm').addEventListener('submit', async function (e) {
+        e.preventDefault();
+
+        const form = e.target;
+        const tokenInput = document.querySelector('input[name="__RequestVerificationToken"]');
+
+        const resp = await fetch(form.action, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'RequestVerificationToken': tokenInput?.value ?? ''
+            },
+            body: '{}' // no payload needed
+        });
+
+        if (!resp.ok) {
+            const err = await resp.text();
+            document.getElementById('jwtBox').value = `Error: ${err}`;
+            return;
+        }
+
+        const data = await resp.json();
+        document.getElementById('jwtBox').value = data.token || '';
+    });
+</script>
